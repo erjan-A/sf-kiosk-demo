@@ -6,6 +6,7 @@ const local = () => { try { const d = JSON.parse(localStorage.getItem(KEY)); ret
 
 /** Latest camera reading, or null. Never throws and never takes longer than waitMs. */
 export async function readLive(waitMs = 400) {
+  if (server === false) return local();
   try {
     const r = await fetch(URL_, { cache: 'no-store', signal: AbortSignal.timeout(waitMs) });
     if (r.status === 204) return null;
@@ -15,12 +16,15 @@ export async function readLive(waitMs = 400) {
 }
 
 /** False on plain web hosting: there the test scene lives in this browser only. */
-export const hasServer = () => fetch(URL_, { cache: 'no-store', signal: AbortSignal.timeout(2500) }).then((r) => r.ok, () => false);
+let server = null;
+export const hasServer = async () => (server = await fetch(URL_, { cache: 'no-store', signal: AbortSignal.timeout(2500) }).then((r) => r.ok, () => false));
 
 /** Presenter panel only: put a test scene in place of the cameras. */
 export async function writeTest(data) {
-  const r = await fetch(URL_, data ? { method: 'POST', body: JSON.stringify({ ...data, confidence: 1, test: true }) } : { method: 'DELETE' }).catch(() => null);
-  if (r?.ok) { localStorage.removeItem(KEY); return true; }
+  // Kept in this browser first, so the choice counts at once even when the network is slow. A server takes over when there is one.
   if (data) localStorage.setItem(KEY, JSON.stringify({ kiosk: KIOSK, confidence: 1, ...data })); else localStorage.removeItem(KEY);
-  return false;
+  if (server === false) return false;
+  const r = await fetch(URL_, data ? { method: 'POST', body: JSON.stringify({ ...data, confidence: 1, test: true }) } : { method: 'DELETE' }).catch(() => null);
+  if (r?.ok) localStorage.removeItem(KEY);
+  return !!r?.ok;
 }
