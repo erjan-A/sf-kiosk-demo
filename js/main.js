@@ -9,7 +9,7 @@ const esc = (s) => String(s).replace(/(\d) (?=[а-яa-z])/gi, '$1\u00a0').replac
 const money = (n) => `${String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0₸`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-const fresh = () => ({ screen: 'start', type: 'here', cat: 'home', cart: [], plan: plan(null, cfg), up: null, sheet: null, number: null });
+const fresh = () => ({ screen: 'start', type: 'here', cat: 'home', cart: [], plan: plan(null, cfg), up: null, nudges: 0, sheet: null, number: null });
 let S = fresh();
 let nextNumber = 101, wait = null;
 
@@ -239,6 +239,23 @@ function go(screen) {
   if (screen === 'wait') wait = setTimeout(finish, S.way === 'qr' ? 6000 : 3500);
   if (screen === 'done') wait = setTimeout(reset, 12000);
 }
+
+/* The big offer shakes to catch the eye: a second after the menu opens, then every 5 s, four times at most.
+   It stops for good once the guest has something in the order, and never moves under a finger or an open window. */
+let shake = null;
+function nudge() {
+  clearTimeout(shake);
+  shake = setTimeout(() => {
+    if (S.cart.length || S.nudges >= 4) return;
+    const h = S.screen === 'menu' && S.cat === 'home' && !S.sheet && !S.dialog && !calm.matches && Date.now() - last > 900 && $('.hero');
+    if (h && $('.shelf').scrollTop < h.offsetHeight / 2) {
+      S.nudges++;
+      const x = [0, -1, 1, -1, 1, -.7, .7, -.35, 0]; // rem and degrees
+      h.animate(x.map((n) => ({ transform: `translateX(${n}rem) rotate(${n * .9}deg)` })), { duration: 620, easing: 'ease-in-out' });
+    }
+    nudge();
+  }, S.nudges ? 5000 : 1100);
+}
 function finish() { S.number = nextNumber++; go('done'); }
 function reset() { clearTimeout(wait); S = fresh(); setLang('ru'); shut(); draw(); preload(); }
 function shut() { S.sheet = null; S.dialog = null; $('#layer').innerHTML = ''; $('#stage').inert = false; }
@@ -255,12 +272,13 @@ function added(from) {
 
 /* ---------- actions ---------- */
 const act = {
-  async begin(d) {
+  async begin(d, el) {
     if (S.starting) return;
-    S.starting = true; S.type = d.v;
-    // One reading per guest, taken now. The menu does not change under their hands later.
+    S.starting = true; S.type = d.v; el.setAttribute('aria-busy', 'true');
+    // The tap asks the camera system. Its answer sets the offers in the menu, the offer page and quick order.
+    // One answer per guest: the menu does not change under their hands later. No answer in waitMs: the normal menu.
     S.plan = plan(await readLive(cfg.waitMs), cfg);
-    S.starting = false; go('menu');
+    S.starting = false; go('menu'); nudge();
     parent !== window && parent.postMessage({ sfKiosk: 'plan', plan: S.plan }, location.origin);
   },
   lang(d) {
@@ -322,7 +340,7 @@ addEventListener('message', (e) => { if (e.origin === location.origin && e.data?
 /* ---------- presenter: hold the SF logo on the start screen to pick a test scene ---------- */
 let hold = 0;
 document.addEventListener('pointerdown', (e) => { if (S.screen === 'start' && e.target.closest('.full-logo')) hold = setTimeout(async () => {
-  const now = await readLive(cfg.waitMs);
+  const now = await readLive(cfg.waitMs, true);
   $('#stage').inert = true; S.dialog = 'scene';
   $('#layer').innerHTML = `<div class="veil in" data-a="shut"></div><section class="ask-box in" role="dialog" aria-modal="true" aria-labelledby="d-t"><h2 id="d-t">Кто у киоска</h2><div class="scene">${scenes.map((s) => `<button data-a="scene" data-v="${s.id}" aria-pressed="${s.data ? !!now && ['guests', 'kids', 'line'].every((k) => now[k] === s.data[k]) : !now}">${s.name}</button>`).join('')}</div></section>`;
 }, 1200); });

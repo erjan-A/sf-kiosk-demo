@@ -2,7 +2,7 @@
  "busyLine": 4,
  "minConfidence": 0.6,
  "maxAgeSec": 15,
- "waitMs": 400,
+ "waitMs": 1500,
  "offers": [
   {
    "id": "family",

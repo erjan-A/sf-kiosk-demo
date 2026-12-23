@@ -86,6 +86,9 @@ fieldset { border: 0; min-width: 0; }
 }
 .ask .two .i { width: 9.2rem; height: 9.2rem; stroke-width: 3.5; }
 .ask .two button:active { background: var(--cream); }
+/* waiting for the camera: shows only when the answer takes longer than a blink */
+.ask .two [aria-busy=true] { animation: ask .7s .25s ease-in-out infinite alternate; }
+@keyframes ask { to { background: var(--cream); opacity: .72; } }
 .langs { display: flex; align-self: center; margin-top: 3.6rem; background: var(--red-deep); padding: .6rem; border-radius: var(--pill); }
 .langs button { min-width: 21rem; min-height: 9.2rem; font-size: 3.6rem; border-radius: var(--pill); color: white; }
 .langs button[aria-pressed=true] { background: var(--cream); color: var(--red-ink); font-weight: 700; }

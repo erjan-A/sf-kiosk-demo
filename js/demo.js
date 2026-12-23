@@ -32,7 +32,7 @@ function show() {
 }
 async function set(d) {
   busy = true;
-  await writeTest(d); now = await readLive(1500); show();
+  await writeTest(d); now = await readLive(1500, true); show();
   $('#k').contentWindow?.postMessage({ sfKiosk: 'reset' }, location.origin); // the next guest walks up
   busy = false;
 }
@@ -45,5 +45,5 @@ document.addEventListener('click', (e) => {
   set(n);
 });
 // Real camera readings show here too as they arrive.
-setInterval(async () => { if (busy || document.hidden) return; const d = await readLive(900); if (busy) return; now = d; show(); }, 1000);
-now = await readLive(1500); show();
+setInterval(async () => { if (busy || document.hidden) return; const d = await readLive(900, true); if (busy) return; now = d; show(); }, 1000);
+now = await readLive(1500, true); show();
