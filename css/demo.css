@@ -1,0 +1,30 @@
+@font-face { font-family: SF; font-weight: 500; src: url(../fonts/MuseoSansCyrl500.woff2) format('woff2'); }
+@font-face { font-family: SF; font-weight: 700; src: url(../fonts/MuseoSansCyrl700.woff2) format('woff2'); }
+* { box-sizing: border-box; margin: 0; }
+body { font: 500 16px/1.4 SF, Arial, sans-serif; color: #262626; background: #f2e4c9; min-height: 100vh; display: flex; justify-content: center; align-items: center; gap: clamp(28px, 5vw, 80px); padding: 24px; }
+.kiosk { --h: min(calc(100vh - 48px), 960px); height: var(--h); aspect-ratio: 9 / 16; flex: none; position: sticky; top: 24px; align-self: flex-start; background: #1d1a19; border-radius: 22px; padding: 12px; box-sizing: content-box; height: calc(var(--h) - 24px); }
+iframe { width: 100%; height: 100%; border: 0; display: block; border-radius: 10px; background: #fff; }
+main { width: 420px; max-width: 100%; display: grid; gap: 20px; }
+h1 { font-size: 34px; line-height: 1.1; letter-spacing: -.01em; }
+h2 { font-size: 17px; margin-bottom: 8px; }
+button { font: inherit; border: 0; color: inherit; background: #fff; cursor: pointer; }
+button:focus-visible { outline: 3px solid #262626; outline-offset: 2px; }
+.scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.scenes button { min-height: 52px; border-radius: 16px; font-size: 17px; padding: 6px 10px; }
+.scenes button[aria-pressed=true] { background: #e73534; color: #fff; font-weight: 700; }
+.steps { display: grid; gap: 8px; }
+.steps div { display: flex; align-items: center; }
+.steps span { flex: 1; font-size: 17px; }
+.steps button { width: 48px; height: 48px; border-radius: 50%; font-size: 24px; line-height: 1; }
+.steps button:disabled { opacity: .45; cursor: default; }
+.steps output { width: 52px; text-align: center; font-weight: 700; font-size: 20px; }
+pre { background: #262626; color: #f2e4c9; border-radius: 16px; padding: 14px 18px; font: 14px/1.4 ui-monospace, Menlo, monospace; overflow-x: auto; min-height: 148px; }
+#url { font: 13px/1.4 ui-monospace, Menlo, monospace; margin-top: 8px; color: #5f5540; overflow-wrap: anywhere; }
+.says { font-size: 18px; min-height: 76px; }
+/* On a phone in the cafe the kiosk is the real one, so only the controls show. On a web link there is no other kiosk. */
+@media (max-width: 860px) {
+  body { align-items: flex-start; }
+  body:not(.solo) .kiosk { display: none; }
+  body.solo { flex-direction: column; align-items: center; }
+  .solo .kiosk { --h: min(calc((100vw - 48px) * 16 / 9), 720px); position: static; align-self: center; }
+}

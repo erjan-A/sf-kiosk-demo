@@ -1,0 +1,100 @@
+{
+ "busyLine": 5,
+ "minConfidence": 0.6,
+ "maxAgeSec": 15,
+ "waitMs": 400,
+ "offers": [
+  {
+   "id": "family",
+   "when": { "adults": [ 1, 99 ], "kids": [ 1, 99 ] },
+   "title": "offerFamily",
+   "items": [
+    { "sku": "414942", "per": "adults", "max": 4 },
+    { "sku": "413801", "per": "kids", "max": 3 }
+   ],
+   "more": ["415816", "413589"]
+  },
+  {
+   "id": "group",
+   "when": { "adults": [ 3, 99 ], "kids": [ 0, 0 ] },
+   "title": "offerGroup",
+   "items": [
+    { "sku": "415816" }
+   ],
+   "more": ["413587", "415029"]
+  },
+  {
+   "id": "pair",
+   "when": { "adults": [ 2, 2 ], "kids": [ 0, 0 ] },
+   "title": "offerPair",
+   "items": [
+    { "sku": "414942", "per": "adults", "max": 2 }
+   ],
+   "more": ["413589", "415815"]
+  },
+  {
+   "id": "solo",
+   "when": {},
+   "title": "offerSolo",
+   "items": [
+    { "sku": "414942" }
+   ],
+   "more": ["414949", "413628"]
+  }
+ ],
+ "quick": ["413619", "413616", "413613", "413626", "413814", "414967"],
+ "upsell": {
+  "serves": {
+   "shaurma": 1,
+   "burgers": 1,
+   "combo": 1,
+   "wings": 1,
+   "sushi": 1,
+   "grill": 1,
+   "breakfast": 1,
+   "soups": 1,
+   "east": 1,
+   "mains": 1,
+   "wok": 1,
+   "salads": 1,
+   "pizza": 2,
+   "sets": 3
+  },
+  "main": "414942",
+  "kid": "413801",
+  "bigger": {
+   "415039": "413884",
+   "415040": "413882",
+   "415042": "413873",
+   "415048": "413871",
+   "415053": "413890",
+   "415056": "415055"
+  },
+  "extras": {
+   "family": [
+    { "sku": "413842", "kind": "sweet", "per": "kids", "max": 3 },
+    { "sku": "413816", "kind": "side" },
+    { "sku": "413884", "kind": "drink" },
+    { "sku": "413821", "kind": "sauce" }
+   ],
+   "group": [
+    { "sku": "413884", "kind": "drink" },
+    { "sku": "415029", "kind": "side" },
+    { "sku": "414959", "kind": "side" },
+    { "sku": "414963", "kind": "sweet" }
+   ],
+   "pair": [
+    { "sku": "413884", "kind": "drink" },
+    { "sku": "415447", "kind": "sweet" },
+    { "sku": "413814", "kind": "side" },
+    { "sku": "413825", "kind": "sauce" }
+   ],
+   "solo": [
+    { "sku": "414967", "kind": "drink" },
+    { "sku": "413814", "kind": "side" },
+    { "sku": "413837", "kind": "sweet" },
+    { "sku": "413825", "kind": "sauce" }
+   ]
+  }
+ }
+}

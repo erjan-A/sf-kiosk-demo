@@ -1,0 +1,8 @@
+[
+  { "id": "one", "name": "Один гость", "data": { "guests": 1, "kids": 0, "line": 0 } },
+  { "id": "pair", "name": "Двое", "data": { "guests": 2, "kids": 0, "line": 1 } },
+  { "id": "family", "name": "Семья с ребёнком", "data": { "guests": 3, "kids": 1, "line": 1 } },
+  { "id": "friends", "name": "Компания", "data": { "guests": 4, "kids": 0, "line": 2 } },
+  { "id": "busy", "name": "Длинная очередь", "data": { "guests": 1, "kids": 0, "line": 9 } },
+  { "id": "none", "name": "Нет данных", "data": null }
+]

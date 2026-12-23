@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SF: показ киоска</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="img/logo.svg">
+<meta property="og:title" content="SF: киоск, демо">
+<meta property="og:description" content="Демо киоска самообслуживания. Заказы и оплата ненастоящие.">
+<meta property="og:image" content="https://erjan-a.github.io/sf-kiosk-demo/share.jpg">
+<meta property="og:url" content="https://erjan-a.github.io/sf-kiosk-demo/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/demo.css">
+</head>
+<body>
+<div class="kiosk"><iframe id="k" title="Киоск SF"></iframe></div>
+<main>
+  <h1>Кто у киоска</h1>
+  <div class="scenes" id="scenes"></div>
+  <div class="steps" id="steps"></div>
+  <section><h2>Данные с камеры</h2><pre id="json"></pre><p id="url"></p></section>
+  <section><h2>Что покажет киоск</h2><p class="says" id="says"></p></section>
+</main>
+<script type="module" src="js/demo.js"></script>
+</body>
+</html>
