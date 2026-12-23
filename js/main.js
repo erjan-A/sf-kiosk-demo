@@ -5,10 +5,6 @@ import { plan, upsell } from './offers.js';
 const $ = (s, r = document) => r.querySelector(s);
 const [menu, cfg, look, scenes] = await Promise.all(['data/menu.json', 'data/offers.json', 'data/look.json', 'data/scenes.json'].map((u) => fetch(u, { cache: 'no-store' }).then((r) => r.json())));
 const { sku, products, categories } = menu;
-const byId = Object.fromEntries(products.map((p) => [p.id, p]));
-const ofSku = {}; // sku id -> { p, picks }
-for (const p of products) for (const [key, id] of Object.entries(p.ids)) ofSku[id] = { p, picks: Object.fromEntries(p.axes.map((a, i) => [a.id, key.split('|')[i]])) };
-
 const esc = (s) => String(s).replace(/(\d) (?=[а-яa-z])/gi, '$1\u00a0').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const money = (n) => `${String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0')}\u00a0₸`;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -19,6 +15,8 @@ let nextNumber = 101, wait = null;
 
 /* ---------- small pieces ---------- */
 const I = {
+  forward: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
+  basket: '<path d="M3 10h18l-2 10H5zM7 10l3-6m7 6-3-6M9 14v2m6-2v2"/>',
   plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', back: '<path d="M15 5l-7 7 7 7"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', here: '<path d="M4 18h16M6 18a6 6 0 0112 0M12 9V7"/>', togo: '<path d="M6 8h12l-1 12H7zM9 8V7a3 3 0 016 0v1"/>',
   card: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M3 10.5h18M7 14.5h3"/>', desk: '<path d="M4 20V10h16v10M7 10V5h10v5M10 14h4"/>',
@@ -27,8 +25,13 @@ const I = {
 };
 const icon = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const pic = (img, cls = '') => (img ? `<img class="pic ${cls}" src="img/p/${img}.webp" alt="" draggable="false" decoding="async">` : `<span class="pic none ${cls}"></span>`);
+const cut = (img) => `<img class="pic" src="img/cut/${img}.webp" alt="" draggable="false" decoding="async">`; // no background: these overlap
 const logo = '<span class="logo" role="img" aria-label="SF"></span>';
-const langs = () => `<div class="langs" role="group" aria-label="Язык, тіл, language">${LANGS.map(([id, n]) => `<button data-a="lang" data-v="${id}" aria-pressed="${id === getLang()}">${n}</button>`).join('')}</div>`;
+const langs = () => `<div class="langs" role="group" aria-label="Язык, тіл, language">${LANGS.map(([id, n]) => `<button lang="${id}" data-a="lang" data-v="${id}" aria-pressed="${id === getLang()}">${n}</button>`).join('')}</div>`;
+const serviceArt = {
+  here: '<path d="M6 47h52l-5 6H11zM11 41a21 21 0 0 1 42 0M32 20v-6m-4 0h8M20 35a14 14 0 0 1 7-7"/>',
+  togo: '<path d="M13 21h38l3 33H10zM23 26V15a9 9 0 0 1 18 0v11"/><path d="M30 34c-5-2-8 0-7 3 1 2 7 1 7 5 0 3-4 4-8 2m13 1V34h8m-8 5h6"/>',
+};
 
 /* ---------- prices and order lines ---------- */
 const optPrice = (s, opts) => s.groups.reduce((n, g) => n + g.options.reduce((m, o) => m + o.price * (g.max > 1 ? opts[g.id]?.[o.id] || 0 : opts[g.id] === o.id ? 1 : 0), 0), 0);
@@ -39,24 +42,34 @@ const total = () => S.cart.reduce((n, l) => n + linePrice(l), 0) + packing();
 const count = () => S.cart.reduce((n, l) => n + l.qty, 0);
 const defaults = (id) => Object.fromEntries(sku[id].groups.map((g) => [g.id, g.max > 1 ? {} : g.default ?? null]));
 const missing = (id, opts) => sku[id].groups.filter((g) => (g.max > 1 ? Object.values(opts[g.id] || {}).reduce((a, b) => a + b, 0) < g.min : g.min && !opts[g.id]));
-const lowest = (p) => Object.values(p.ids).reduce((a, b) => (sku[b].price < sku[a].price ? b : a));
-const nameOf = (id) => { const { p } = ofSku[id]; return p.name; };
-const picksText = (id) => { const { p, picks } = ofSku[id]; return p.axes.map((a) => tr(a.options.find((o) => o.id === picks[a.id]).name)); };
+const nameOf = (id) => sku[id].name;
 const optsText = (id, opts) => sku[id].groups.flatMap((g) => (g.max > 1 ? g.options.filter((o) => opts[g.id]?.[o.id]).map((o) => `${o.name} × ${opts[g.id][o.id]}`) : g.options.filter((o) => o.id === opts[g.id]).map((o) => (g.id === 'sauce' && getLang() === 'ru' && !o.name.startsWith('Без ') ? `соус ${o.name.toLowerCase()}` : tr(o.name)))));
 const same = (a, b) => a.sku === b.sku && JSON.stringify(a.opts) === JSON.stringify(b.opts);
 function put(line) { const l = S.cart.find((x) => same(x, line)); if (l) l.qty += line.qty; else S.cart.push(line); }
-const asCart = () => S.cart.map((l) => ({ sku: l.sku, qty: l.qty, cat: ofSku[l.sku].p.cat, combo: sku[l.sku].combo }));
+const asCart = () => S.cart.map((l) => ({ sku: l.sku, qty: l.qty, cat: sku[l.sku].cat, combo: sku[l.sku].combo }));
 function take(lines) { for (const x of lines) { const i = S.cart.findIndex((l) => same(l, x)); if (i >= 0 && (S.cart[i].qty -= x.qty) < 1) S.cart.splice(i, 1); } }
 
 /* ---------- screens ---------- */
 const screens = {
   start: () => `
     <section class="start${look.start ? ' has-art' : ''}">
-      <div class="start-top"><img class="full-logo" src="img/logo-cream.svg" alt="SF">${langs()}</div>
-      <h1>${t('slogan')}</h1>
-      ${look.start ? `<img class="art" src="img/art/${look.start}" alt="">` : `<div class="table" aria-hidden="true">${['415816', '414955', '413619', '415928', '415027', '413814'].map((id, i) => pic(sku[id].img, `t${i}`)).join('')}</div>`}
-      <div class="ask"><h2>${t('where')}</h2>
-        <div class="two">${['here', 'togo'].map((k) => `<button data-a="begin" data-v="${k}">${icon(k)}<span>${t(k)}</span></button>`).join('')}</div></div>
+      <header class="start-top">
+        <img class="full-logo" src="img/logo-cream.svg" alt="SF" draggable="false">
+        <h1>${t('slogan')}</h1>
+      </header>
+      <div class="start-photo" aria-hidden="true">
+        ${look.start ? `<img class="art" src="img/art/${look.start}" alt="" fetchpriority="high" draggable="false">` : `<div class="table">${['415816', '414955', '413619', '415928', '415027', '413814'].map((id, i) => pic(sku[id].img, `t${i}`)).join('')}</div>`}
+      </div>
+      <div class="ask">
+        <h2 id="service-title">${t('where')}</h2>
+        <div class="two" role="group" aria-labelledby="service-title">
+          ${['here', 'togo'].map((k) => `<button data-a="begin" data-v="${k}">
+            <svg class="i" viewBox="0 0 64 64" aria-hidden="true">${serviceArt[k]}</svg>
+            <span>${t(k)}</span>
+          </button>`).join('')}
+        </div>
+        ${langs()}
+      </div>
     </section>`,
 
   menu: () => `
@@ -64,17 +77,17 @@ const screens = {
       <header class="top"><button class="bare" data-a="cat" data-v="home" aria-label="${t('home')}">${logo}</button>
         <h1>${S.cat === 'home' ? t(S.plan.busy ? 'quick' : 'menu') : tr(categories.find((c) => c.id === S.cat).name)}</h1>
         <button class="pill" data-a="restart">${icon('restart')}${t('restart')}</button></header>
-      <nav class="rail" aria-label="Меню"><button data-a="cat" data-v="home" aria-current="${S.cat === 'home'}"><span class="ic">${icon('home')}</span>${t('home')}</button>
+      <nav class="rail" aria-label="${t('menu')}"><button data-a="cat" data-v="home" aria-current="${S.cat === 'home'}"><span class="ic">${icon('home')}</span>${t('home')}</button>
         ${categories.map((c) => `<button data-a="cat" data-v="${c.id}" aria-current="${S.cat === c.id}">${pic(c.img)}<span>${tr(c.name)}</span></button>`).join('')}</nav>
-      <div class="shelf" id="shelf">${S.cat === 'home' ? home() : `<div class="grid">${products.filter((p) => p.cat === S.cat).map((p) => card(p)).join('')}</div>`}</div>
+      <div class="shelf" id="shelf">${S.cat === 'home' ? home() : `<div class="grid">${products.filter((id) => sku[id].cat === S.cat).map(card).join('')}</div>`}</div>
       <footer class="bar" id="bar">${bar()}</footer>
     </section>`,
 
   upsell: () => `
     <section class="page up">
-      <header class="top"><button class="pill" data-a="go" data-v="menu">${icon('back')}${t('backMenu')}</button></header>
-      <div class="scroll"><h1>${t('extras')}</h1>${S.up.map(upCard).join('')}</div>
-      <footer class="bar">${basket()}<button class="go" data-a="go" data-v="cart">${t('next')}</button></footer>
+      <header class="top"><button class="pill" data-a="go" data-v="menu">${icon('back')}${t('backMenu')}</button>${logo}</header>
+      <div class="scroll"><h1>${t('extras')}</h1><div class="suggestions">${S.up.map(upCard).join('')}</div></div>
+      <footer class="bar">${basket()}<button class="go" data-a="go" data-v="cart">${t('toOrder')}${icon('forward')}</button></footer>
     </section>`,
 
   cart: () => `
@@ -86,7 +99,7 @@ const screens = {
 
   pay: () => `
     <section class="page pay">
-      <header class="top"><button class="pill" data-a="go" data-v="${S.plan.busy ? 'menu' : 'cart'}">${icon('back')}${t(S.plan.busy ? 'backMenu' : 'order')}</button></header>
+      <header class="top"><button class="pill" data-a="go" data-v="${S.plan.busy ? 'menu' : 'cart'}">${icon('back')}${t(S.plan.busy ? 'backMenu' : 'order')}</button>${logo}</header>
       <div class="scroll">
         <p class="big">${money(total())}</p>
         <h1>${t('howPay')}</h1>
@@ -97,7 +110,7 @@ const screens = {
     </section>`,
 
   wait: () => `
-    <section class="page wait"><p class="big">${money(total())}</p>
+    <section class="page wait"><img class="full-logo" src="img/logo-cream.svg" alt="SF"><p class="big">${money(total())}</p>
       ${S.way === 'qr' ? '<div class="qr"><img src="img/demo-qr.svg" alt="QR"></div>' : `<div class="tap" aria-hidden="true">${icon('card')}<i></i><i></i><i></i></div>`}
       <h1>${t(S.way === 'qr' ? 'qrGo' : 'cardGo')}</h1>
       <button class="pill large" data-a="go" data-v="pay">${t('other')}</button></section>`,
@@ -109,51 +122,57 @@ const screens = {
 };
 
 function home() {
-  const p = S.plan, offer = p.items, first = sku[offer[0].sku];
+  const p = S.plan, offer = p.items;
   const price = offer.reduce((n, i) => n + sku[i.sku].price * i.qty, 0);
   const shots = offer.flatMap((i) => Array(Math.min(i.qty, 2)).fill(sku[i.sku].img)).slice(0, 3);
   const what = offer.length === 1 && offer[0].qty === 1 ? t(`${p.title}Text`) : offer.map((i) => `${i.qty} × ${nameOf(i.sku)}`).join(', ');
   const art = look[p.id];
-  const hero = `<article class="hero ${art ? 'has-art' : `n${shots.length}`}"><button class="hit" data-a="offer" aria-label="${t(p.title)}"></button>
-      <div><h2>${t(p.title)}</h2><p>${esc(what)}</p><span class="buy">${t('add')} <b>${money(price)}</b></span></div>
-      ${art ? `<img class="art" src="img/art/${art}" alt="">` : `<div class="shots">${shots.map((s) => pic(s)).join('')}</div>`}</article>`;
+  const hero = `<article class="hero ${art ? 'has-art' : `n${shots.length}`}"><button class="hit" data-a="offer" aria-label="${t(p.title)}, ${money(price)}"></button>
+      <div><h2>${t(p.title).replace(' с ', ' с ')}</h2><p>${esc(what)}</p><span class="buy">${icon('plus')}${t('add')} <b>${money(price)}</b></span></div>
+      ${art ? `<img class="art" src="img/art/${art}" alt="">` : `<div class="shots">${shots.map(cut).join('')}</div>`}</article>`;
   const list = p.busy
-    ? `<div class="grid">${cfg.quick.map((id) => card(ofSku[id].p, id)).join('')}</div>`
+    ? `<div class="grid">${cfg.quick.map(card).join('')}</div>`
     : `<div class="wide">${p.more.map((id) => `<button class="slab" data-a="sheet" data-sku="${id}">${pic(sku[id].img)}<span><b>${esc(sku[id].name)}</b><em>${money(sku[id].price)}</em></span></button>`).join('')}</div>
-       <h2>${t('signature')}</h2><div class="grid">${products.filter((x) => x.cat === 'shaurma').map((x) => card(x)).join('')}</div>`;
+       <h2>${t('signature')}</h2><div class="grid signature">${products.filter((id) => sku[id].cat === 'shaurma').map(card).join('')}</div>`;
   return hero + list;
 }
 
-/** A menu card. With `only` it stands for one exact item and adds it in one tap. */
-function card(p, only) {
-  const ids = only ? [only] : Object.values(p.ids), low = only || lowest(p), show = low, name = only ? sku[only].name : p.name;
-  const many = ids.some((i) => sku[i].price !== sku[low].price);
-  const quick = (only || !p.axes.length) && !missing(low, defaults(low)).length;
-  return `<article class="card"><button class="hit" data-a="sheet" data-sku="${show}" aria-label="${esc(name)}"></button>${pic(sku[show].img)}
-    <h3>${esc(name)}</h3><div class="foot"><b>${many ? `<small>${t('from')}</small> ` : ''}${money(sku[low].price)}</b>
-    <button class="add" data-a="${quick ? 'quick' : 'sheet'}" data-sku="${show}" aria-label="${t('add')}: ${esc(name)}">${icon('plus')}</button></div></article>`;
+// These wide photos have white space above and below the dish in the square source.
+const photoClass = (s) => s.cat === 'shaurma' && /^Шаурма (?!в (?:лепёшке|багете))/.test(s.name) ? 'wrap-shot' : '';
+
+function card(id) {
+  const s = sku[id], name = esc(s.name);
+  const quick = !missing(id, defaults(id)).length;
+  return `<article class="card"><button class="hit" data-a="sheet" data-sku="${id}" aria-label="${name}"></button>${pic(s.img, photoClass(s))}
+    <h3>${name}</h3><div class="foot"><b>${money(s.price)}</b>
+    <button class="add" data-a="${quick ? 'quick' : 'sheet'}" data-sku="${id}" aria-label="${t('add')}: ${name}">${icon('plus')}</button></div></article>`;
 }
 function upCard(o, i) {
   const s = sku[o.sku], swap = o.type !== 'add', price = (s.price - (swap ? sku[o.from].price : 0)) * o.qty, on = !!o.lines;
   const name = o.type === 'combo' ? t('makeCombo') : o.type === 'bigger' ? t('bigger') : `${o.qty > 1 ? `${o.qty} × ` : ''}${s.name}`;
   const text = o.type === 'combo' ? t('comboWith') : o.type === 'bigger' ? nameOf(o.sku) : o.sku === cfg.upsell.kid ? t('kidText') : o.sku === cfg.upsell.main ? t('offerSoloText') : '';
+  const action = on ? t('undo') : t('add');
   return `<article class="up-card" ${on ? 'data-on' : ''}>${pic(s.img)}<div><h2>${esc(name)}</h2>${text ? `<p>${esc(text)}</p>` : ''}
-    <div class="up-foot"><b>${swap ? '+' : ''}${money(price)}</b><button data-a="up" data-i="${i}" aria-pressed="${on}">${on ? `${icon('check')}${t('added')}` : t('add')}</button></div></div></article>`;
+    <div class="up-foot"><div class="up-price"><b>${swap ? '+' : ''}${money(price)}</b>${on ? `<span>${icon('check')}${t('added')}</span>` : ''}</div>
+      <button data-a="up" data-i="${i}" aria-label="${action}: ${esc(name)}">
+        ${icon(on ? 'restart' : 'plus')}${action}
+      </button>
+    </div></div></article>`;
 }
 const stepper = (a, i, n, min = 0) => `<div class="step"><button data-a="${a}" data-i="${i}" data-d="-1" aria-label="${t('less')}" ${n <= min ? 'disabled' : ''}>${icon('minus')}</button><output>${n}</output><button data-a="${a}" data-i="${i}" data-d="1" aria-label="${t('more')}" ${n >= 20 ? 'disabled' : ''}>${icon('plus')}</button></div>`;
 function row(l, i) {
-  const sub = [...picksText(l.sku), ...optsText(l.sku, l.opts)].join(', '), can = ofSku[l.sku].p.axes.length || sku[l.sku].groups.length;
+  const sub = optsText(l.sku, l.opts).join(', '), can = sku[l.sku].groups.length;
   return `<li>${pic(sku[l.sku].img)}<div><h3>${esc(nameOf(l.sku))}</h3>${sub ? `<p>${esc(sub)}</p>` : ''}${can ? `<button class="edit" data-a="edit" data-i="${i}">${t('edit')}</button>` : ''}</div>${stepper('qty', i, l.qty)}<b>${money(linePrice(l))}</b></li>`;
 }
 const sums = () => `<dl>${packing() ? `<div><dt>${t('packing')}</dt><dd>${money(packing())}</dd></div>` : ''}<div class="t"><dt>${t('total')}</dt><dd>${money(total())}</dd></div></dl>`;
 function bar() {
-  if (!S.cart.length) return `<p class="void">${t('empty')}</p><span class="chip">${icon(S.type)}${t(S.type)}</span>`;
+  if (!S.cart.length) return `<p class="void">${icon('basket')}${t('empty')}</p><span class="chip">${icon(S.type)}${t(S.type)}</span>`;
   return `${basket()}
-    <button class="go" data-a="go" data-v="${S.plan.busy ? 'pay' : 'cart'}">${t(S.plan.busy ? 'pay' : 'toOrder')}</button>`;
+    <button class="go" data-a="go" data-v="${S.plan.busy ? 'pay' : 'cart'}">${t(S.plan.busy ? 'pay' : 'toOrder')}${icon('forward')}</button>`;
 }
 function basket() {
   const shots = [...new Set(S.cart.map((l) => sku[l.sku].img))].slice(-4);
-  return `<div class="stack" id="basket">${shots.map((s) => pic(s)).join('')}<span class="n">${count()}</span></div><strong>${money(total())}</strong>`;
+  return `<div class="stack" id="basket">${shots.map((s) => pic(s)).join('')}<span class="n">${count()}</span></div><div class="bar-sum"><span>${t('total')}</span><strong>${money(total())}</strong></div>`;
 }
 
 /* ---------- the choice sheet: one dish, or a set of several ---------- */
@@ -165,24 +184,20 @@ function sheetHtml() {
   const need = s.parts.flatMap((p, i) => missing(p.sku, p.opts).map((g) => ({ i, g })));
   const head = set
     ? `<div class="s-head"><h2 id="s-t">${t(s.title)}</h2></div>`
-    : `<div class="s-head pic-side"><div class="plate">${pic(one.img)}</div><div><h2 id="s-t">${esc(nameOf(p0.sku))}</h2><p>${esc(one.desc)}</p></div></div>`;
+    : `<div class="s-head product"><div class="plate">${pic(one.img, photoClass(one))}</div><h2 id="s-t">${esc(nameOf(p0.sku))}</h2>${one.desc ? `<p>${esc(one.desc)}</p>` : ''}</div>`;
   return `<div class="veil" data-a="shut"></div><section class="sheet${set ? ' set' : ''}" role="dialog" aria-modal="true" aria-labelledby="s-t">
     <button class="x" data-a="shut" aria-label="${t('close')}">${icon('close')}</button>
     <div class="s-body">${head}${s.parts.map((p, i) => partHtml(p, i, set)).join('')}${!set ? comboHtml(p0) : ''}</div>
     <footer class="s-foot">${stepper('sqty', 0, s.qty, 1)}<button class="go" data-a="take">${need.length && s.nag ? `${t('choose')}: ${tr(need[0].g.label).toLowerCase()}` : `${t(s.edit != null ? 'save' : 'add')} ${money(price)}`}</button></footer></section>`;
 }
 function partHtml(p, i, set) {
-  const { p: prod, picks } = ofSku[p.sku], s = sku[p.sku];
-  const axes = prod.axes.map((a) => choice(tr(a.label), a.options.map((o) => {
-    const id = prod.ids[prod.axes.map((x) => (x.id === a.id ? o.id : picks[x.id])).join('|')];
-    return { attr: `data-a="axis" data-i="${i}" data-g="${a.id}" data-v="${o.id}"`, on: picks[a.id] === o.id, name: tr(o.name), note: set || !id || sku[id].price === s.price ? '' : diff(sku[id].price - s.price), off: !id };
-  })));
+  const s = sku[p.sku];
   const groups = s.groups.map((g) => (g.max > 1 ? counts(g, p, i) : choice(tr(g.label), g.options.map((o) => ({ attr: `data-a="opt" data-i="${i}" data-g="${g.id}" data-v="${o.id}"`, on: p.opts[g.id] === o.id, name: tr(o.name), note: o.price ? diff(o.price) : '' })), S.sheet.nag && !p.opts[g.id] && `n${i}${g.id}`)));
-  const body = [...axes, ...groups].join('');
+  const body = groups.join('');
   if (!set) return body;
-  const must = s.groups.filter((g) => g.max === 1 && !g.default), line = [...picksText(p.sku), ...optsText(p.sku, p.opts)].join(', ');
+  const must = s.groups.filter((g) => g.max === 1 && !g.default), line = optsText(p.sku, p.opts).join(', ');
   const ask = must.map((g) => groups[s.groups.indexOf(g)]).join('');
-  return `<div class="part">${pic(s.img)}<div><div class="p-top"><div><h3>${esc(prod.name)}</h3><p>${esc(line)}</p></div>${p.open ? '' : `<button class="pill" data-a="open" data-i="${i}">${t('edit')}</button>`}</div>${p.open ? body : ask}</div></div>`;
+  return `<div class="part">${pic(s.img)}<div><div class="p-top"><div><h3>${esc(s.name)}</h3><p>${esc(line)}</p></div>${p.open || !groups.length ? '' : `<button class="pill" data-a="open" data-i="${i}">${t('edit')}</button>`}</div>${p.open ? body : ask}</div></div>`;
 }
 const diff = (n) => `${n > 0 ? '+' : '−'}${money(Math.abs(n))}`;
 const choice = (label, opts, nag) => `<fieldset class="${nag ? 'nag' : ''}"><legend>${esc(label)}</legend><div class="opts c${opts.length < 4 ? opts.length : opts.length === 4 ? 2 : 3}">${opts.map((o) => `<button ${o.attr} aria-pressed="${!!o.on}" ${o.off ? 'disabled' : ''}>${esc(o.name)}${o.note ? `<small>${o.note}</small>` : ''}</button>`).join('')}</div></fieldset>`;
@@ -248,7 +263,11 @@ const act = {
     S.starting = false; go('menu');
     parent !== window && parent.postMessage({ sfKiosk: 'plan', plan: S.plan }, location.origin);
   },
-  lang(d) { setLang(d.v); draw(true); if (S.sheet) drawSheet(); },
+  lang(d) {
+    setLang(d.v);
+    draw(true);
+    $('.langs [aria-pressed=true]').focus({ preventScroll: true });
+  },
   cat(d) { S.cat = d.v; draw(); },
   go(d) {
     // The offers come once, on the way to the order. Coming back from the menu goes straight to it.
@@ -275,13 +294,6 @@ const act = {
   },
   quick(d, el) { if (missing(d.sku, defaults(d.sku)).length) return openSheet([part(d.sku)]); put({ sku: d.sku, opts: defaults(d.sku), qty: 1 }); added(el); },
   edit(d) { const l = S.cart[d.i]; openSheet([part(l.sku, structuredClone(l.opts))], { qty: l.qty, edit: +d.i }); },
-  axis(d) {
-    const p = S.sheet.parts[d.i], { p: prod, picks } = ofSku[p.sku], id = prod.ids[prod.axes.map((x) => (x.id === d.g ? d.v : picks[x.id])).join('|')];
-    if (!id) return;
-    const keep = defaults(id); // carry the choices over: another meat is another SF item with the same options
-    for (const g of sku[p.sku].groups) { const o = g.options.find((x) => x.id === p.opts[g.id]), n = sku[id].groups.find((x) => x.id === g.id)?.options.find((x) => x.name === o?.name); if (n) keep[g.id] = n.id; }
-    p.sku = id; p.opts = keep; drawSheet();
-  },
   open(d) { S.sheet.parts[d.i].open = true; drawSheet(); },
   opt(d) { S.sheet.parts[d.i].opts[d.g] = d.v; drawSheet(); },
   cnt(d) { const o = S.sheet.parts[d.i].opts[d.g]; o[d.v] = (o[d.v] || 0) + +d.d; drawSheet(); },
@@ -330,6 +342,8 @@ setInterval(() => {
 /* ---------- photos are ready before the first tap ---------- */
 function preload() {
   if (!preload.all) { preload.all = [...new Set([...categories.map((c) => c.img), ...Object.values(sku).map((s) => s.img)])]; const next = () => { const i = preload.all.shift(); if (i) { const im = new Image(); im.onload = im.onerror = () => setTimeout(next, 20); im.src = `img/p/${i}.webp`; } }; setTimeout(() => { next(); next(); }, 1500); }
-  for (const id of [...new Set([...cfg.offers.flatMap((o) => [...o.items.map((i) => i.sku), ...o.more]), ...cfg.quick])]) new Image().src = `img/p/${sku[id].img}.webp`; }
+  for (const id of [...new Set([...cfg.offers.flatMap((o) => [...o.items.map((i) => i.sku), ...o.more]), ...cfg.quick])]) new Image().src = `img/p/${sku[id].img}.webp`;
+  new Image().src = 'img/demo-qr.svg';
+  for (const o of cfg.offers) for (const i of o.items) new Image().src = `img/cut/${sku[i.sku].img}.webp`; }
 setLang('ru'); draw(); preload();
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});

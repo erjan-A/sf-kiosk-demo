@@ -1,11 +1,11 @@
 // Interface text. Dish names stay as SF writes them (Russian only on SF's own menu).
 const UI = {
   ru: {
-    slogan: 'Вся еда здесь!', where: 'Где будете есть?', here: 'Здесь', togo: 'С собой',
+    slogan: 'Вся еда\nздесь!', where: 'Где будете есть?', here: 'Здесь', togo: 'С собой',
     home: 'Главная', menu: 'Меню', offerSoloText: 'Шаурма 1,5 порции, картофель фри, напиток и соус', offerGroupText: 'Пепперони, Маргарита, 4 сезона и литр лимонада', quick: 'Быстрый заказ', signature: 'Наша шаурма',
     offerSolo: 'Комбо №1 с курицей', offerPair: 'Два комбо №1', offerFamily: 'Набор для семьи', offerGroup: 'Три пиццы и лимонад',
     from: 'от', add: 'Добавить', save: 'Сохранить', choose: 'Выберите', order: 'Ваш заказ', toOrder: 'К заказу', pay: 'Оплатить', empty: 'Заказ пока пуст',
-    total: 'Итого', packing: 'Упаковка', backMenu: 'В меню', edit: 'Изменить', extras: 'Добавить к заказу?', next: 'Дальше', added: 'Добавлено', bigger: 'Литр вместо 0,5 л', kidText: 'Детский набор с игрушкой',
+    total: 'Итого', packing: 'Упаковка', backMenu: 'В меню', edit: 'Изменить', extras: 'Добавить к заказу?', undo: 'Отменить', added: 'Добавлено', bigger: 'Литр вместо 0,5 л', kidText: 'Детский набор с игрушкой',
     makeCombo: 'Сделать комбо', comboWith: 'Картофель фри, напиток и соус', noCombo: 'Вернуть без комбо',
     howPay: 'Как хотите оплатить?', card: 'Картой или телефоном', qr: 'По QR-коду', desk: 'На кассе',
     cardGo: 'Приложите карту или телефон к терминалу', qrGo: 'Отсканируйте код в приложении банка', other: 'Другой способ',
@@ -14,11 +14,11 @@ const UI = {
     idleQ: 'Вы ещё здесь?', idleT: 'Экран вернётся к началу через', sec: 'с', close: 'Закрыть', less: 'Меньше', more: 'Больше', left: 'Осталось выбрать',
   },
   kk: {
-    slogan: 'Барлық тағам осында!', where: 'Қайда тамақтанасыз?', here: 'Осында', togo: 'Өзіммен',
+    slogan: 'Барлық тағам\nосында!', where: 'Қайда тамақтанасыз?', here: 'Осында', togo: 'Өзіммен',
     home: 'Басты бет', menu: 'Мәзір', offerSoloText: 'Шаурма 1,5 порция, фри картобы, сусын және тұздық', offerGroupText: 'Пепперони, Маргарита, 4 сезона және бір литр лимонад', quick: 'Жылдам тапсырыс', signature: 'Біздің шаурма',
     offerSolo: 'Тауық етімен №1 комбо', offerPair: 'Екі №1 комбо', offerFamily: 'Отбасылық жиынтық', offerGroup: 'Үш пицца және лимонад',
     from: 'бастап', add: 'Қосу', save: 'Сақтау', choose: 'Таңдаңыз', order: 'Тапсырысыңыз', toOrder: 'Тапсырысқа', pay: 'Төлеу', empty: 'Тапсырыс әзірге бос',
-    total: 'Барлығы', packing: 'Қаптама', backMenu: 'Мәзірге', edit: 'Өзгерту', extras: 'Тапсырысқа қосасыз ба?', next: 'Әрі қарай', added: 'Қосылды', bigger: '0,5 л орнына бір литр', kidText: 'Ойыншығы бар балалар жиынтығы',
+    total: 'Барлығы', packing: 'Қаптама', backMenu: 'Мәзірге', edit: 'Өзгерту', extras: 'Тапсырысқа қосасыз ба?', undo: 'Болдырмау', added: 'Қосылды', bigger: '0,5 л орнына бір литр', kidText: 'Ойыншығы бар балалар жиынтығы',
     makeCombo: 'Комбо жасау', comboWith: 'Фри картобы, сусын және тұздық', noCombo: 'Комбосыз қалдыру',
     howPay: 'Қалай төлейсіз?', card: 'Картамен не телефонмен', qr: 'QR-код арқылы', desk: 'Кассада',
     cardGo: 'Картаны не телефонды терминалға жақындатыңыз', qrGo: 'Кодты банк қосымшасында сканерлеңіз', other: 'Басқа тәсіл',
@@ -27,11 +27,11 @@ const UI = {
     idleQ: 'Сіз осындасыз ба?', idleT: 'Экран басына оралады:', sec: 'с', close: 'Жабу', less: 'Азайту', more: 'Көбейту', left: 'Таңдау қалды',
   },
   en: {
-    slogan: 'All the food is here!', where: 'Where will you eat?', here: 'Eat in', togo: 'Take away',
+    slogan: 'All the food\nis here!', where: 'Where will you eat?', here: 'Eat in', togo: 'Take away',
     home: 'Home', menu: 'Menu', offerSoloText: 'Shawarma, 1.5 portions, with fries, a drink and a sauce', offerGroupText: 'Pepperoni, Margherita, Four Seasons and a litre of lemonade', quick: 'Quick order', signature: 'Our shawarma',
     offerSolo: 'Combo №1 with chicken', offerPair: 'Two Combo №1', offerFamily: 'Family set', offerGroup: 'Three pizzas and lemonade',
     from: 'from', add: 'Add', save: 'Save', choose: 'Choose', order: 'Your order', toOrder: 'View order', pay: 'Pay', empty: 'Your order is empty',
-    total: 'Total', packing: 'Packaging', backMenu: 'Menu', edit: 'Edit', extras: 'Add to your order?', next: 'Next', added: 'Added', bigger: 'A litre instead of 0.5 l', kidText: "Kids' box with a toy",
+    total: 'Total', packing: 'Packaging', backMenu: 'Menu', edit: 'Edit', extras: 'Add to your order?', undo: 'Undo', added: 'Added', bigger: 'A litre instead of 0.5 l', kidText: "Kids' box with a toy",
     makeCombo: 'Make it a combo', comboWith: 'Fries, a drink and a sauce', noCombo: 'Go back to no combo',
     howPay: 'How would you like to pay?', card: 'Card or phone', qr: 'QR code', desk: 'At the counter',
     cardGo: 'Hold your card or phone to the terminal', qrGo: 'Scan the code in your bank app', other: 'Pay another way',
@@ -62,7 +62,7 @@ const T = {
   'С газом': ['Газдалған', 'Sparkling'], 'Без газа': ['Газсыз', 'Still'], 'Вода': ['Су', 'Water'], 'Средне': ['Орташа', 'Medium'], 'Остро': ['Ащы', 'Hot'],
 };
 
-export const LANGS = [['ru', 'Рус'], ['kk', 'Қаз'], ['en', 'Eng']];
+export const LANGS = [['ru', 'Русский'], ['kk', 'Қазақша'], ['en', 'English']];
 let lang = 'ru';
 export const setLang = (l) => { lang = l; document.documentElement.lang = l; };
 export const getLang = () => lang;
