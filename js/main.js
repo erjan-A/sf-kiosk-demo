@@ -342,7 +342,7 @@ let hold = 0;
 document.addEventListener('pointerdown', (e) => { if (S.screen === 'start' && e.target.closest('.full-logo')) hold = setTimeout(async () => {
   const now = await readLive(cfg.waitMs, true);
   $('#stage').inert = true; S.dialog = 'scene';
-  $('#layer').innerHTML = `<div class="veil in" data-a="shut"></div><section class="ask-box in" role="dialog" aria-modal="true" aria-labelledby="d-t"><h2 id="d-t">Кто у киоска</h2><div class="scene">${scenes.map((s) => `<button data-a="scene" data-v="${s.id}" aria-pressed="${s.data ? !!now && ['guests', 'kids', 'line'].every((k) => now[k] === s.data[k]) : !now}">${s.name}</button>`).join('')}</div></section>`;
+  $('#layer').innerHTML = `<div class="veil in" data-a="shut"></div><section class="ask-box in" role="dialog" aria-modal="true" aria-labelledby="d-t"><h2 id="d-t">Кто у киоска</h2><div class="scene">${scenes.map((s) => `<button data-a="scene" data-v="${s.id}" aria-pressed="${s.data ? now?.source === 'scene' && ['guests', 'kids', 'line'].every((k) => now[k] === s.data[k]) : now?.source !== 'scene'}">${s.name}</button>`).join('')}</div></section>`;
 }, 1200); });
 for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => clearTimeout(hold));
 act.scene = async (d) => { await writeTest(scenes.find((s) => s.id === d.v).data); shut(); };

@@ -15,11 +15,12 @@ $('#scenes').innerHTML = scenes.map((s) => `<button data-s="${s.id}">${s.name}</
 $('#steps').innerHTML = FIELDS.map(([k, n]) => `<div><span>${n}</span><button data-k="${k}" data-d="-1" aria-label="Меньше: ${n}">−</button><output id="o-${k}"></output><button data-k="${k}" data-d="1" aria-label="Больше: ${n}">+</button></div>`).join('');
 
 function show() {
-  const d = now, p = plan(d, cfg);
-  $('#json').textContent = d ? JSON.stringify(d, null, 2) : 'null';
+  const d = now, cam = d?.source !== 'scene', p = plan(d, cfg, d ? Date.parse(d.at) : undefined);
+  const { source, ...shown } = d || {};
+  $('#json').textContent = d ? JSON.stringify(shown, null, 2) : 'null';
   for (const b of document.querySelectorAll('[data-s]')) {
     const s = scenes.find((x) => x.id === b.dataset.s).data;
-    b.setAttribute('aria-pressed', s ? !!d && FIELDS.every(([k]) => d[k] === s[k]) : !d);
+    b.setAttribute('aria-pressed', s ? !cam && FIELDS.every(([k]) => d[k] === s[k]) : cam);
   }
   for (const [k, , max] of FIELDS) {
     $(`#o-${k}`).textContent = d ? d[k] : '–';
@@ -28,7 +29,7 @@ function show() {
     document.querySelector(`[data-k=${k}][data-d="-1"]`).disabled = !d || d[k] <= (k === 'guests' ? 1 : 0);
   }
   const first = `Первое предложение: «${t(p.title)}».`;
-  $('#says').textContent = !p.known ? `Обычное меню. ${first}` : p.busy ? `Быстрый заказ в одно касание и сразу оплата, без страницы допродаж. ${first}` : `${first} Перед заказом ещё три: под гостей и под корзину.`;
+  $('#says').textContent = !d ? 'Когда гость нажмёт «Здесь» или «С собой», киоск спросит камеру. Если ответа нет, будет обычное меню.' : !p.known ? `Обычное меню. ${first}` : p.busy ? `Быстрый заказ в одно касание и сразу оплата, без страницы допродаж. ${first}` : `${first} Перед заказом ещё три: под гостей и под корзину.`;
 }
 async function set(d) {
   busy = true;
