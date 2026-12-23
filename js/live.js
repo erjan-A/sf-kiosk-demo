@@ -4,8 +4,8 @@ const URL_ = `kiosks/${KIOSK}/guests`, KEY = `sf-kiosk-live-${KIOSK}`, SEEN = `s
 let server = null, camera = null; // camera: its address, only used on plain web hosting where there is no server of ours
 
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
-/** The test scene picked in this browser. With a camera connected it gives way after 10 minutes. */
-const scene = () => { const d = read(KEY); if (!d || (camera && Date.now() - d.set > 600000)) return null; const { set, ...rest } = d; return { ...rest, at: new Date().toISOString(), source: 'scene' }; };
+/** The test scene picked in this browser. With a camera connected it counts for one guest, and only for 10 minutes. */
+const scene = () => { const d = read(KEY); if (!d) return null; if (camera && !(Date.now() - d.set < 600000)) { localStorage.removeItem(KEY); return null; } const { set, ...rest } = d; return { ...rest, at: new Date().toISOString(), source: 'scene' }; };
 
 /** Is there a server of ours? If not, find the camera's address. Runs once when a page opens; it does not ask the camera. */
 const ready = fetch(`${URL_}?last`, { cache: 'no-store', signal: AbortSignal.timeout(2500) }).then((r) => r.ok, () => null).then(async (ok) => {
@@ -34,8 +34,10 @@ async function askCamera(waitMs) {
  */
 export async function readLive(waitMs = 2300, last = false) {
   try {
+    if (server === null) await Promise.race([ready, new Promise((r) => setTimeout(r, waitMs))]);
     if (!server) {
       const s = scene();
+      if (s && camera && !last) { localStorage.removeItem(KEY); localStorage.setItem(SEEN, JSON.stringify(s)); } // used up: the next guest gets the camera
       if (s) return s;
       if (last) return read(SEEN);
       if (camera) return await askCamera(waitMs);
